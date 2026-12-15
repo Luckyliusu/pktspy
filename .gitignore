@@ -1,0 +1,8 @@
+*.obj
+*.exp
+*.lib
+*.pdb
+pktspy.log
+captures/
+_lab/
+__pycache__/
