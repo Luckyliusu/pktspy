@@ -6,3 +6,4 @@ pktspy.log
 captures/
 _lab/
 __pycache__/
+bin/filters.ini

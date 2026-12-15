@@ -8,8 +8,11 @@
 import os, sys, time, shutil, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PKT = HERE
-LOG = os.path.join(HERE, "pktspy.log")
+BIN = os.path.abspath(os.path.join(HERE, "..", "bin"))
+LOG = os.path.join(BIN, "pktspy.log")
+INI = os.path.join(BIN, "filters.ini")
+if not os.path.exists(INI):
+    open(INI, "w", encoding="utf-8").write("[main]\ncapture=1\nverify=1\nextra_hooks=0\niat_modules=main\n")
 
 if os.path.exists(LOG):
     os.remove(LOG)
@@ -20,13 +23,13 @@ srv = subprocess.Popen([sys.executable, os.path.join(HERE, "test_server.py")],
 time.sleep(1.0)
 
 print("[2] 起 32 位客户端（连上后睡 6 秒）")
-cli = subprocess.Popen([os.path.join(HERE, "test_client.exe")], cwd=HERE,
+cli = subprocess.Popen([os.path.join(BIN, "test_client.exe"), os.path.join(HERE, "count_test.hex")], cwd=BIN,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 time.sleep(2.0)
 
 print("[3] 注入 pktspy.dll")
-inj = subprocess.run([os.path.join(HERE, "injector.exe"), "test_client.exe", "pktspy13.dll"],
-                     cwd=HERE, capture_output=True, text=True)
+inj = subprocess.run([os.path.join(BIN, "injector.exe"), "test_client.exe", "pktspy13.dll"],
+                     cwd=BIN, capture_output=True, text=True)
 print("   ", inj.stdout.strip().replace("\n", "\n    "))
 
 print("[4] 等客户端发包 + 收包")
@@ -51,10 +54,10 @@ else:
 print("[6] 判定")
 low = txt if os.path.exists(LOG) else ""
 ok_hook = "安装" in low and "处 IAT" in low
-ok_send = "DIR=send" in low and "war3_data" not in low.replace("非 war3_data", "")
-ok_dec = "草药被采摘" in low or "TEXT=" in low
+ok_send = "DIR=send" in low and "count" in low
+ok_dec = "TEXT=" in low
 print("   hook 装上 :", ok_hook)
 print("   send 解出 :", "DIR=send" in low)
 print("   recv 解出 :", "DIR=recv" in low)
-print("   明文可读  :", "草药被采摘" in low)
+print("   明文可读  :", "1234" in low)
 print("\n结果:", "通过" if all([ok_hook, "DIR=send" in low, "草药被采摘" in low]) else "看上面日志")
